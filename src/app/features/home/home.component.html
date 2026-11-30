@@ -1,0 +1,138 @@
+<div class="container">
+  @if (!auth.isAuthenticated()) {
+    <section class="hero card">
+      <div class="hero-content">
+        <span class="badge badge-primary">Telemedicine Made Simple</span>
+        <h1>Consult verified specialists from anywhere.</h1>
+        <p>
+          Browse doctors across 9 specialties, book video consultations in seconds, and keep your SOAP medical notes and profile securely organized in one place.
+        </p>
+        <div class="hero-actions">
+          <a routerLink="/doctors" class="btn btn-primary">Browse Doctors</a>
+          <a routerLink="/register" class="btn btn-outline">Create Account</a>
+          <a routerLink="/login" class="btn btn-secondary">Sign In</a>
+        </div>
+      </div>
+      <div class="hero-metrics">
+        <div class="metric-box">
+          <strong>9+</strong>
+          <span>Medical Specialties</span>
+        </div>
+        <div class="metric-box">
+          <strong>Video</strong>
+          <span>Instant Meeting Links</span>
+        </div>
+        <div class="metric-box">
+          <strong>SOAP</strong>
+          <span>Structured Clinical Notes</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <h2>Explore by Specialization</h2>
+      <div class="pill-group">
+        @for (spec of specializations; track spec) {
+          <a class="pill" [routerLink]="['/doctors']" [queryParams]="{ specialization: spec }">
+            {{ formatLabel(spec) }}
+          </a>
+        }
+      </div>
+    </section>
+
+    <section class="section grid-3">
+      <div class="card">
+        <h3>For Patients</h3>
+        <p class="muted">Find specialists, book future time slots, join consultation meetings, and access your full medical history anytime.</p>
+      </div>
+      <div class="card">
+        <h3>For Doctors</h3>
+        <p class="muted">Manage your clinical profile, review scheduled appointments, record structured SOAP notes, and mark sessions complete.</p>
+      </div>
+      <div class="card">
+        <h3>Secure Authentication</h3>
+        <p class="muted">Sign in with email & password or one-click Google OAuth2 backed by role-based access control.</p>
+      </div>
+    </section>
+  } @else {
+    <div class="page-header">
+      <div>
+        <h1>Welcome back, {{ auth.currentUser()?.name || 'there' }}</h1>
+        <p>Role: {{ auth.roles().join(' • ') }}</p>
+      </div>
+      <div class="hero-actions">
+        @if (auth.isPatient()) {
+          <a routerLink="/doctors" class="btn btn-primary">Book New Appointment</a>
+        }
+        <a routerLink="/appointments" class="btn btn-outline">View Appointments</a>
+      </div>
+    </div>
+
+    <div class="grid-3 stats-row">
+      <div class="card stat-card">
+        <span class="stat-label">Scheduled Appointments</span>
+        <strong class="stat-value">{{ upcomingAppointments().length }}</strong>
+        <a routerLink="/appointments">Manage schedule &rarr;</a>
+      </div>
+      <div class="card stat-card">
+        <span class="stat-label">Completed Visits</span>
+        <strong class="stat-value">{{ completedCount() }}</strong>
+        <a routerLink="/consultations">View SOAP history &rarr;</a>
+      </div>
+      <div class="card stat-card">
+        <span class="stat-label">Account & Medical Profile</span>
+        <strong class="stat-value">{{ auth.roles()[0] || 'USER' }}</strong>
+        <a routerLink="/profile">Update profile &rarr;</a>
+      </div>
+    </div>
+
+    <section class="section">
+      <div class="section-head">
+        <h2>Upcoming Appointments</h2>
+        <a routerLink="/appointments" class="btn btn-secondary btn-sm">See All</a>
+      </div>
+
+      @if (loadingSummary()) {
+        <div class="loading-state">
+          <div class="spinner"></div>
+          <span>Loading your schedule...</span>
+        </div>
+      } @else if (upcomingAppointments().length === 0) {
+        <div class="empty-state">
+          <h3>No upcoming appointments</h3>
+          <p>When you have scheduled consultations, they will appear right here.</p>
+          @if (auth.isPatient()) {
+            <a routerLink="/doctors" class="btn btn-primary">Find a Doctor</a>
+          }
+        </div>
+      } @else {
+        <div class="grid-2">
+          @for (appt of upcomingAppointments().slice(0, 4); track appt.id) {
+            <div class="card card-hover appt-preview">
+              <div class="preview-top">
+                <span class="badge badge-scheduled">Scheduled</span>
+                <span class="date-text">{{ appt.startTime | date:'medium' }}</span>
+              </div>
+              <h3>
+                @if (auth.isDoctor()) {
+                  Patient: {{ appt.patient?.firstName || appt.patient?.user?.name || ('#' + appt.patient?.id) }} {{ appt.patient?.lastName || '' }}
+                } @else {
+                  Dr. {{ appt.doctor?.firstName || appt.doctor?.user?.name || ('#' + appt.doctorId) }} {{ appt.doctor?.lastName || '' }}
+                }
+              </h3>
+              <p class="muted">{{ appt.purposeOfConsultation || 'General telemedicine consultation' }}</p>
+              <div class="preview-actions">
+                @if (appt.meetingLink) {
+                  <a [href]="appt.meetingLink" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm">
+                    Join Meeting
+                  </a>
+                }
+                <a routerLink="/appointments" class="btn btn-secondary btn-sm">Details</a>
+              </div>
+            </div>
+          }
+        </div>
+      }
+    </section>
+  }
+</div>

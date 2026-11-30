@@ -1,0 +1,96 @@
+<div class="container">
+  <div class="page-header">
+    <div>
+      <h1>Consultation History</h1>
+      <p>Structured SOAP clinical records across completed telemedicine appointments.</p>
+    </div>
+  </div>
+
+  @if (auth.isDoctor()) {
+    <div class="card lookup-bar">
+      <div class="lookup-fields">
+        @if (knownPatients().length > 0) {
+          <div class="form-group" style="margin-bottom: 0; flex: 1;">
+            <label for="patientSelect">Select From Your Patients</label>
+            <select
+              id="patientSelect"
+              class="form-control"
+              [ngModel]="selectedPatientId()"
+              (ngModelChange)="selectedPatientId.set($event); onSearchPatientHistory()"
+            >
+              @for (p of knownPatients(); track p.id) {
+                <option [value]="p.id">{{ patientLabel(p) }}</option>
+              }
+            </select>
+          </div>
+        }
+
+        <div class="form-group" style="margin-bottom: 0; max-width: 220px;">
+          <label for="patientIdInput">Or Enter Patient ID</label>
+          <input
+            id="patientIdInput"
+            type="number"
+            class="form-control"
+            placeholder="e.g. 1"
+            [ngModel]="selectedPatientId()"
+            (ngModelChange)="selectedPatientId.set($event)"
+          />
+        </div>
+
+        <button type="button" class="btn btn-primary" (click)="onSearchPatientHistory()">
+          Load History
+        </button>
+      </div>
+    </div>
+  }
+
+  @if (errorMessage(); as err) {
+    <div class="alert alert-error">{{ err }}</div>
+  }
+
+  @if (loading()) {
+    <div class="loading-state">
+      <div class="spinner"></div>
+      <span>Loading consultation history...</span>
+    </div>
+  } @else if (consultations().length === 0) {
+    <div class="empty-state">
+      <h3>No consultation records found</h3>
+      <p>Completed appointments with doctor SOAP notes will be listed here.</p>
+    </div>
+  } @else {
+    <div class="history-list">
+      @for (item of consultations(); track item.id) {
+        <article class="card soap-card">
+          <div class="soap-card-header">
+            <div>
+              <span class="badge badge-primary">Appointment #{{ item.appointmentId }}</span>
+            </div>
+            @if (item.consultationDate) {
+              <span class="record-date">{{ item.consultationDate | date:'medium' }}</span>
+            }
+          </div>
+
+          <div class="grid-2 soap-grid">
+            <div class="soap-box">
+              <h4>Subjective</h4>
+              <p>{{ item.subjectiveNotes || '—' }}</p>
+            </div>
+            <div class="soap-box">
+              <h4>Objective Findings</h4>
+              <p>{{ item.objectiveFindings || '—' }}</p>
+            </div>
+            <div class="soap-box">
+              <h4>Assessment</h4>
+              <p>{{ item.assessment || '—' }}</p>
+            </div>
+            <div class="soap-box">
+              <h4>Plan</h4>
+              <p>{{ item.plan || '—' }}</p>
+            </div>
+          </div>
+        </article>
+      }
+    </div>
+  }
+</div>

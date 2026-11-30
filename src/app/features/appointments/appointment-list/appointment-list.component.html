@@ -1,0 +1,211 @@
+<div class="container">
+  <div class="page-header">
+    <div>
+      <h1>My Appointments</h1>
+      <p>Track scheduled consultations, join video sessions, and review clinical notes.</p>
+    </div>
+    @if (auth.isPatient()) {
+      <a routerLink="/doctors" class="btn btn-primary">+ Book Appointment</a>
+    }
+  </div>
+
+  <div class="pill-group" style="margin-bottom: 1.5rem;">
+    @for (tab of statusTabs; track tab) {
+      <button
+        type="button"
+        class="pill"
+        [class.active]="statusFilter() === tab"
+        (click)="statusFilter.set(tab)"
+      >
+        {{ tab === 'ALL' ? 'All' : formatLabel(tab) }}
+      </button>
+    }
+  </div>
+
+  @if (errorMessage(); as err) {
+    <div class="alert alert-error">{{ err }}</div>
+  }
+
+  @if (loading()) {
+    <div class="loading-state">
+      <div class="spinner"></div>
+      <span>Loading appointments...</span>
+    </div>
+  } @else if (filteredAppointments().length === 0) {
+    <div class="empty-state">
+      <h3>No appointments in this view</h3>
+      <p>Try another status filter or schedule a new appointment.</p>
+      @if (auth.isPatient()) {
+        <a routerLink="/doctors" class="btn btn-primary">Browse Doctors</a>
+      }
+    </div>
+  } @else {
+    <div class="appt-stack">
+      @for (appt of filteredAppointments(); track appt.id) {
+        <article class="card appt-card">
+          <div class="appt-header">
+            <div>
+              <div class="appt-badges">
+                <span [class]="statusBadgeClass(appt.status)">{{ formatLabel(appt.status) }}</span>
+                <span class="appt-id">Appointment #{{ appt.id }}</span>
+              </div>
+              <h3>{{ counterpartyName(appt) }}</h3>
+              @if (!auth.isDoctor() && appt.doctor?.specialization) {
+                <div class="subtext">{{ formatLabel(appt.doctor?.specialization) }}</div>
+              }
+            </div>
+            <div class="appt-time">
+              <strong>{{ appt.startTime | date:'EEE, MMM d, y' }}</strong>
+              <span>{{ appt.startTime | date:'shortTime' }}@if (appt.endTime) { – {{ appt.endTime | date:'shortTime' }} }</span>
+            </div>
+          </div>
+
+          <div class="appt-body">
+            @if (appt.purposeOfConsultation) {
+              <div><strong>Purpose:</strong> {{ appt.purposeOfConsultation }}</div>
+            }
+            @if (appt.initialSymptoms) {
+              <div><strong>Initial Symptoms:</strong> {{ appt.initialSymptoms }}</div>
+            }
+            @if (auth.isDoctor() && appt.patient) {
+              <div class="patient-clinical-strip">
+                <span>Blood: <strong>{{ formatBloodGroup(appt.patient.bloodGroup) }}</strong></span>
+                <span>Genotype: <strong>{{ appt.patient.genotype || 'N/A' }}</strong></span>
+                @if (appt.patient.knownAllergies) {
+                  <span>Allergies: <strong>{{ appt.patient.knownAllergies }}</strong></span>
+                }
+              </div>
+            }
+          </div>
+
+          <div class="appt-actions">
+            @if (appt.meetingLink && appt.status === 'SCHEDULED') {
+              <a [href]="appt.meetingLink" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm">
+                Join Video Call
+              </a>
+            }
+
+            @if (appt.status === 'SCHEDULED') {
+              @if (auth.isDoctor()) {
+                <button
+                  type="button"
+                  class="btn btn-success btn-sm"
+                  [disabled]="busyAppointmentId() === appt.id"
+                  (click)="completeAppointment(appt)"
+                >
+                  Mark Completed
+                </button>
+              }
+              <button
+                type="button"
+                class="btn btn-danger-outline btn-sm"
+                [disabled]="busyAppointmentId() === appt.id"
+                (click)="cancelAppointment(appt)"
+              >
+                Cancel
+              </button>
+            }
+
+            @if (auth.isDoctor() && (appt.status === 'COMPLETED' || appt.status === 'SCHEDULED')) {
+              <button type="button" class="btn btn-outline btn-sm" (click)="openWriteNotes(appt)">
+                Write SOAP Notes
+              </button>
+            }
+
+            <button type="button" class="btn btn-secondary btn-sm" (click)="openViewConsultation(appt)">
+              View Notes
+            </button>
+          </div>
+        </article>
+      }
+    </div>
+  }
+</div>
+
+<!-- View Consultation Modal -->
+@if (viewingModalOpen()) {
+  <div class="modal-backdrop" (click)="closeViewModal()">
+    <div class="modal-panel" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h2>Consultation Notes (SOAP)</h2>
+        <button type="button" class="btn btn-secondary btn-sm" (click)="closeViewModal()">Close</button>
+      </div>
+
+      @if (viewingLoading()) {
+        <div class="loading-state">
+          <div class="spinner"></div>
+          <span>Fetching consultation record...</span>
+        </div>
+      } @else if (viewingError(); as err) {
+        <div class="alert alert-info">{{ err }}</div>
+      } @else if (viewingConsultation(); as note) {
+        <div class="soap-view">
+          @if (note.consultationDate) {
+            <div class="soap-date">Recorded on {{ note.consultationDate | date:'medium' }}</div>
+          }
+          <div class="soap-block">
+            <h4>Subjective</h4>
+            <p>{{ note.subjectiveNotes || '—' }}</p>
+          </div>
+          <div class="soap-block">
+            <h4>Objective Findings</h4>
+            <p>{{ note.objectiveFindings || '—' }}</p>
+          </div>
+          <div class="soap-block">
+            <h4>Assessment</h4>
+            <p>{{ note.assessment || '—' }}</p>
+          </div>
+          <div class="soap-block">
+            <h4>Plan</h4>
+            <p>{{ note.plan || '—' }}</p>
+          </div>
+        </div>
+      }
+    </div>
+  </div>
+}
+
+<!-- Write Consultation Modal (DOCTOR) -->
+@if (writingForAppointment(); as appt) {
+  <div class="modal-backdrop" (click)="closeWriteModal()">
+    <div class="modal-panel" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h2>Record SOAP Notes — Appointment #{{ appt.id }}</h2>
+        <button type="button" class="btn btn-secondary btn-sm" (click)="closeWriteModal()">Close</button>
+      </div>
+
+      @if (notesError(); as err) {
+        <div class="alert alert-error">{{ err }}</div>
+      }
+
+      <form [formGroup]="notesForm" (ngSubmit)="submitConsultationNotes()">
+        <div class="form-group">
+          <label for="subjectiveNotes">Subjective Notes *</label>
+          <textarea id="subjectiveNotes" class="form-control" formControlName="subjectiveNotes" placeholder="Patient-reported symptoms, history, and chief complaint..."></textarea>
+        </div>
+
+        <div class="form-group">
+          <label for="objectiveFindings">Objective Findings</label>
+          <textarea id="objectiveFindings" class="form-control" formControlName="objectiveFindings" placeholder="Observed vitals, physical exam observations, lab results..."></textarea>
+        </div>
+
+        <div class="form-group">
+          <label for="assessment">Assessment *</label>
+          <textarea id="assessment" class="form-control" formControlName="assessment" placeholder="Diagnosis or differential assessment..."></textarea>
+        </div>
+
+        <div class="form-group">
+          <label for="plan">Treatment Plan *</label>
+          <textarea id="plan" class="form-control" formControlName="plan" placeholder="Prescriptions, lifestyle guidance, follow-up instructions..."></textarea>
+        </div>
+
+        <div style="display: flex; justify-content: flex-end; gap: 0.6rem;">
+          <button type="button" class="btn btn-secondary" (click)="closeWriteModal()">Cancel</button>
+          <button type="submit" class="btn btn-primary" [disabled]="savingNotes()">
+            {{ savingNotes() ? 'Saving...' : 'Save Consultation Notes' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+}

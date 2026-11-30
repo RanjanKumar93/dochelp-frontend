@@ -1,0 +1,54 @@
+<header class="navbar">
+  <div class="navbar-inner">
+    <a class="brand" routerLink="/home" (click)="closeMenu()">
+      <span class="brand-mark">+</span>
+      <span>DocHelp</span>
+    </a>
+
+    <button
+      type="button"
+      class="menu-toggle"
+      aria-label="Toggle menu"
+      (click)="toggleMenu()"
+    >
+      &#9776;
+    </button>
+
+    <nav class="nav-links" [class.open]="menuOpen()">
+      <a routerLink="/home" routerLinkActive="active" (click)="closeMenu()">Home</a>
+      <a routerLink="/doctors" routerLinkActive="active" (click)="closeMenu()">Doctors</a>
+
+      @if (auth.isAuthenticated()) {
+        <a routerLink="/appointments" routerLinkActive="active" (click)="closeMenu()">Appointments</a>
+        <a routerLink="/consultations" routerLinkActive="active" (click)="closeMenu()">Consultations</a>
+        <a routerLink="/profile" routerLinkActive="active" (click)="closeMenu()">Profile</a>
+
+        @if (auth.isAdmin()) {
+          <a routerLink="/admin" routerLinkActive="active" (click)="closeMenu()">Admin</a>
+        }
+      }
+
+      <div class="nav-actions">
+        @if (auth.isAuthenticated()) {
+          <a class="user-chip" routerLink="/profile" (click)="closeMenu()">
+            <span class="avatar avatar-sm">
+              @if (avatarUrl(); as src) {
+                <img [src]="src" alt="Profile" />
+              } @else {
+                {{ initials() }}
+              }
+            </span>
+            <span class="user-meta">
+              <strong>{{ auth.currentUser()?.name || 'Account' }}</strong>
+              <small>{{ auth.roles().join(', ') }}</small>
+            </span>
+          </a>
+          <button type="button" class="btn btn-secondary btn-sm" (click)="logout()">Sign Out</button>
+        } @else {
+          <a routerLink="/login" class="btn btn-secondary btn-sm" (click)="closeMenu()">Sign In</a>
+          <a routerLink="/register" class="btn btn-primary btn-sm" (click)="closeMenu()">Get Started</a>
+        }
+      </div>
+    </nav>
+  </div>
+</header>

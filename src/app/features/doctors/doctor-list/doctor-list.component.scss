@@ -1,0 +1,53 @@
+.search-box {
+  width: 100%;
+  max-width: 340px;
+}
+
+.filter-bar {
+  margin-bottom: 1.5rem;
+}
+
+.doctor-card {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.doctor-top {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+
+  h3 {
+    margin: 0 0 0.3rem;
+    font-size: 1.05rem;
+  }
+}
+
+.doctor-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 0.8rem;
+  border-radius: var(--radius-md);
+  background: var(--bg);
+  font-size: 0.84rem;
+  margin-top: auto;
+
+  > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.5rem;
+
+    span {
+      color: var(--text-muted);
+    }
+
+    strong {
+      color: var(--text-main);
+      font-weight: 600;
+      word-break: break-word;
+      text-align: right;
+    }
+  }
+}

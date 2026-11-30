@@ -1,0 +1,112 @@
+<div class="container">
+  <div style="margin-bottom: 1rem;">
+    <a routerLink="/doctors" style="font-weight: 600; font-size: 0.9rem;">&larr; Back to Doctors</a>
+  </div>
+
+  @if (loading()) {
+    <div class="loading-state">
+      <div class="spinner"></div>
+      <span>Loading doctor profile...</span>
+    </div>
+  } @else if (errorMessage(); as err) {
+    <div class="alert alert-error">{{ err }}</div>
+  } @else if (doctor(); as doc) {
+    <div class="detail-grid">
+      <section class="card profile-summary">
+        <div class="avatar avatar-lg">
+          @if (resolveMediaUrl(doc.user?.profilePictureUrl); as imgUrl) {
+            <img [src]="imgUrl" [alt]="doctorName(doc)" />
+          } @else {
+            {{ getInitials(doctorName(doc)) }}
+          }
+        </div>
+        <h1>Dr. {{ doctorName(doc) }}</h1>
+        <span class="badge badge-primary">{{ formatLabel(doc.specialization) }}</span>
+
+        <div class="info-list">
+          <div class="info-row">
+            <span>License Number</span>
+            <strong>{{ doc.licenseNumber || 'Not listed' }}</strong>
+          </div>
+          <div class="info-row">
+            <span>Email</span>
+            <strong>{{ doc.user?.email || '—' }}</strong>
+          </div>
+          <div class="info-row">
+            <span>Doctor ID</span>
+            <strong>#{{ doc.id }}</strong>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2 style="margin-bottom: 0.35rem;">Book an Appointment</h2>
+        <p style="margin: 0 0 1.25rem; color: var(--text-secondary); font-size: 0.92rem;">
+          Pick a future time slot and share brief context so Dr. {{ doctorName(doc) }} can prepare.
+        </p>
+
+        @if (!auth.isAuthenticated()) {
+          <div class="alert alert-info">
+            Please sign in as a patient to schedule a consultation with this doctor.
+          </div>
+          <a routerLink="/login" [queryParams]="{ returnUrl: '/doctors/' + doc.id }" class="btn btn-primary">
+            Sign In to Book
+          </a>
+        } @else if (!auth.isPatient()) {
+          <div class="alert alert-info">
+            You are signed in as <strong>{{ auth.roles().join(', ') }}</strong>. Only patient accounts can book new appointments.
+          </div>
+        } @else {
+          @if (bookingError(); as err) {
+            <div class="alert alert-error">{{ err }}</div>
+          }
+
+          <form [formGroup]="form" (ngSubmit)="onBook()">
+            <div class="form-group">
+              <label for="startTimeLocal">Appointment Date & Time</label>
+              <input
+                id="startTimeLocal"
+                type="datetime-local"
+                class="form-control"
+                formControlName="startTimeLocal"
+                [min]="minDateTime"
+              />
+              <div class="form-hint">Converted automatically to UTC when submitted to the backend.</div>
+              @if (form.controls.startTimeLocal.touched && form.controls.startTimeLocal.invalid) {
+                <div class="form-error">Please choose a future date and time.</div>
+              }
+            </div>
+
+            <div class="form-group">
+              <label for="purposeOfConsultation">Purpose of Consultation</label>
+              <input
+                id="purposeOfConsultation"
+                type="text"
+                class="form-control"
+                formControlName="purposeOfConsultation"
+                placeholder="e.g. Follow-up on blood pressure readings"
+              />
+              @if (form.controls.purposeOfConsultation.touched && form.controls.purposeOfConsultation.invalid) {
+                <div class="form-error">Please describe the purpose of your visit.</div>
+              }
+            </div>
+
+            <div class="form-group">
+              <label for="initialSymptoms">Initial Symptoms (Optional)</label>
+              <textarea
+                id="initialSymptoms"
+                class="form-control"
+                formControlName="initialSymptoms"
+                placeholder="Describe any symptoms, duration, or medications..."
+              ></textarea>
+            </div>
+
+            <button type="submit" class="btn btn-primary" [disabled]="booking()">
+              {{ booking() ? 'Scheduling...' : 'Confirm Appointment' }}
+            </button>
+          </form>
+        }
+      </section>
+    </div>
+  }
+</div>

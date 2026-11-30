@@ -1,0 +1,159 @@
+<div class="container">
+  <div class="page-header">
+    <div>
+      <h1>Account & Profile</h1>
+      <p>Manage your personal details, medical information, and account security.</p>
+    </div>
+  </div>
+
+  <div class="profile-layout">
+    <!-- Left column: Account + Security -->
+    <div class="stack-col">
+      <section class="card account-card">
+        <div class="avatar avatar-lg">
+          @if (resolveMediaUrl(auth.currentUser()?.profilePictureUrl); as imgUrl) {
+            <img [src]="imgUrl" alt="Profile avatar" />
+          } @else {
+            {{ getInitials(auth.currentUser()?.name || auth.currentUser()?.email) }}
+          }
+        </div>
+        <h2>{{ auth.currentUser()?.name || 'User' }}</h2>
+        <p class="muted">{{ auth.currentUser()?.email }}</p>
+        <div class="pill-group" style="justify-content: center; margin-top: 0.4rem;">
+          @for (r of auth.roles(); track r) {
+            <span class="badge badge-primary">{{ r }}</span>
+          }
+        </div>
+
+        <label class="btn btn-outline btn-sm upload-btn">
+          {{ uploadingAvatar() ? 'Uploading...' : 'Change Profile Picture' }}
+          <input type="file" accept="image/*" hidden [disabled]="uploadingAvatar()" (change)="onAvatarSelected($event)" />
+        </label>
+      </section>
+
+      <section class="card">
+        <h3 style="margin-bottom: 1rem;">Change Password</h3>
+        <form [formGroup]="passwordForm" (ngSubmit)="onUpdatePassword()">
+          <div class="form-group">
+            <label for="oldPassword">Current Password</label>
+            <input id="oldPassword" type="password" class="form-control" formControlName="oldPassword" />
+          </div>
+          <div class="form-group">
+            <label for="newPassword">New Password</label>
+            <input id="newPassword" type="password" class="form-control" formControlName="newPassword" />
+          </div>
+          <div class="form-group">
+            <label for="confirmPassword">Confirm New Password</label>
+            <input id="confirmPassword" type="password" class="form-control" formControlName="confirmPassword" />
+          </div>
+          <button type="submit" class="btn btn-primary btn-block" [disabled]="updatingPassword()">
+            {{ updatingPassword() ? 'Updating...' : 'Update Password' }}
+          </button>
+        </form>
+      </section>
+    </div>
+
+    <!-- Right column: Role-specific Profile Forms -->
+    <div class="stack-col">
+      @if (auth.isPatient()) {
+        <section class="card">
+          <h2 style="margin-bottom: 0.35rem;">Patient Medical Profile</h2>
+          <p class="muted" style="margin-bottom: 1.25rem;">
+            Keeping your allergies, blood group, and genotype updated helps doctors give safer care.
+          </p>
+
+          <form [formGroup]="patientForm" (ngSubmit)="onSavePatientProfile()">
+            <div class="grid-2">
+              <div class="form-group">
+                <label for="pFirstName">First Name</label>
+                <input id="pFirstName" type="text" class="form-control" formControlName="firstName" />
+              </div>
+              <div class="form-group">
+                <label for="pLastName">Last Name</label>
+                <input id="pLastName" type="text" class="form-control" formControlName="lastName" />
+              </div>
+              <div class="form-group">
+                <label for="dateOfBirth">Date of Birth</label>
+                <input id="dateOfBirth" type="date" class="form-control" formControlName="dateOfBirth" />
+              </div>
+              <div class="form-group">
+                <label for="phone">Phone Number</label>
+                <input id="phone" type="tel" class="form-control" formControlName="phone" placeholder="+91 98765 43210" />
+              </div>
+              <div class="form-group">
+                <label for="bloodGroup">Blood Group</label>
+                <select id="bloodGroup" class="form-control" formControlName="bloodGroup">
+                  <option value="">Select blood group</option>
+                  @for (bg of bloodGroups(); track bg) {
+                    <option [value]="bg">{{ formatBloodGroup(bg) }}</option>
+                  }
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="genotype">Genotype</label>
+                <select id="genotype" class="form-control" formControlName="genotype">
+                  <option value="">Select genotype</option>
+                  @for (gt of genotypes(); track gt) {
+                    <option [value]="gt">{{ gt }}</option>
+                  }
+                </select>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="knownAllergies">Known Allergies</label>
+              <textarea
+                id="knownAllergies"
+                class="form-control"
+                formControlName="knownAllergies"
+                placeholder="e.g. Penicillin, Peanuts, Pollen..."
+              ></textarea>
+            </div>
+
+            <button type="submit" class="btn btn-primary" [disabled]="savingPatient()">
+              {{ savingPatient() ? 'Saving...' : 'Save Patient Profile' }}
+            </button>
+          </form>
+        </section>
+      }
+
+      @if (auth.isDoctor()) {
+        <section class="card">
+          <h2 style="margin-bottom: 0.35rem;">Doctor Professional Profile</h2>
+          <p class="muted" style="margin-bottom: 1.25rem;">
+            These details are visible to patients browsing the DocHelp directory.
+          </p>
+
+          <form [formGroup]="doctorForm" (ngSubmit)="onSaveDoctorProfile()">
+            <div class="grid-2">
+              <div class="form-group">
+                <label for="dFirstName">First Name</label>
+                <input id="dFirstName" type="text" class="form-control" formControlName="firstName" />
+              </div>
+              <div class="form-group">
+                <label for="dLastName">Last Name</label>
+                <input id="dLastName" type="text" class="form-control" formControlName="lastName" />
+              </div>
+              <div class="form-group">
+                <label for="dSpecialization">Specialization</label>
+                <select id="dSpecialization" class="form-control" formControlName="specialization">
+                  @for (spec of specializations(); track spec) {
+                    <option [value]="spec">{{ formatLabel(spec) }}</option>
+                  }
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="dLicense">License Number</label>
+                <input id="dLicense" type="text" class="form-control" formControlName="licenseNumber" />
+              </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary" [disabled]="savingDoctor()">
+              {{ savingDoctor() ? 'Saving...' : 'Save Doctor Profile' }}
+            </button>
+          </form>
+        </section>
+      }
+    </div>
+  </div>
+</div>

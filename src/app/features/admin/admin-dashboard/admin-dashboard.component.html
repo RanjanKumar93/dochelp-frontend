@@ -1,0 +1,144 @@
+<div class="container">
+  <div class="page-header">
+    <div>
+      <h1>Admin Console</h1>
+      <p>Manage registered platform users and system authorization roles.</p>
+    </div>
+    <div class="pill-group">
+      <button type="button" class="pill" [class.active]="activeTab() === 'USERS'" (click)="activeTab.set('USERS')">
+        Users ({{ users().length }})
+      </button>
+      <button type="button" class="pill" [class.active]="activeTab() === 'ROLES'" (click)="activeTab.set('ROLES')">
+        Roles ({{ roles().length }})
+      </button>
+    </div>
+  </div>
+
+  @if (activeTab() === 'USERS') {
+    <section class="card">
+      <div class="toolbar">
+        <h2 style="margin: 0;">All Users</h2>
+        <input
+          type="search"
+          class="form-control"
+          style="max-width: 320px;"
+          placeholder="Search name, email, or role..."
+          [ngModel]="userSearch()"
+          (ngModelChange)="userSearch.set($event)"
+        />
+      </div>
+
+      @if (loadingUsers()) {
+        <div class="loading-state">
+          <div class="spinner"></div>
+          <span>Loading users...</span>
+        </div>
+      } @else {
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>User</th>
+                <th>Email</th>
+                <th>Roles</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (u of filteredUsers(); track u.id) {
+                <tr>
+                  <td>#{{ u.id }}</td>
+                  <td>
+                    <div class="user-cell">
+                      <span class="avatar avatar-xs">
+                        @if (resolveMediaUrl(u.profilePictureUrl); as imgUrl) {
+                          <img [src]="imgUrl" [alt]="u.name" />
+                        } @else {
+                          {{ getInitials(u.name) }}
+                        }
+                      </span>
+                      <strong>{{ u.name }}</strong>
+                    </div>
+                  </td>
+                  <td>{{ u.email }}</td>
+                  <td>
+                    <div class="pill-group">
+                      @for (r of u.roles ?? []; track r.id ?? r.name) {
+                        <span class="badge badge-primary">{{ r.name }}</span>
+                      }
+                    </div>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+  } @else {
+    <section class="card">
+      <h2 style="margin-bottom: 1rem;">System Roles</h2>
+
+      <div class="role-create-row">
+        <input
+          type="text"
+          class="form-control"
+          placeholder="New role name (e.g. NURSE)"
+          [ngModel]="newRoleName()"
+          (ngModelChange)="newRoleName.set($event)"
+        />
+        <button type="button" class="btn btn-primary" (click)="createRole()">Add Role</button>
+      </div>
+
+      @if (loadingRoles()) {
+        <div class="loading-state">
+          <div class="spinner"></div>
+          <span>Loading roles...</span>
+        </div>
+      } @else {
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Role Name</th>
+                <th style="text-align: right;">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (role of roles(); track role.id) {
+                <tr>
+                  <td>#{{ role.id }}</td>
+                  <td>
+                    @if (editingRoleId() === role.id) {
+                      <input
+                        type="text"
+                        class="form-control"
+                        style="max-width: 240px;"
+                        [ngModel]="editingRoleName()"
+                        (ngModelChange)="editingRoleName.set($event)"
+                      />
+                    } @else {
+                      <span class="badge badge-primary">{{ role.name }}</span>
+                    }
+                  </td>
+                  <td style="text-align: right;">
+                    <div class="row-actions">
+                      @if (editingRoleId() === role.id && role.id) {
+                        <button type="button" class="btn btn-primary btn-sm" (click)="saveEditRole(role.id)">Save</button>
+                        <button type="button" class="btn btn-secondary btn-sm" (click)="cancelEditRole()">Cancel</button>
+                      } @else {
+                        <button type="button" class="btn btn-secondary btn-sm" (click)="startEditRole(role)">Edit</button>
+                        <button type="button" class="btn btn-danger-outline btn-sm" (click)="deleteRole(role)">Delete</button>
+                      }
+                    </div>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+  }
+</div>

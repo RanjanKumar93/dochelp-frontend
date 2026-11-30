@@ -1,0 +1,90 @@
+<div class="container">
+  <div class="page-header">
+    <div>
+      <h1>Find a Doctor</h1>
+      <p>Browse verified healthcare specialists and schedule a telemedicine visit.</p>
+    </div>
+    <div class="search-box">
+      <input
+        type="search"
+        class="form-control"
+        placeholder="Search by name, specialty, or license..."
+        [ngModel]="searchQuery()"
+        (ngModelChange)="searchQuery.set($event)"
+      />
+    </div>
+  </div>
+
+  <div class="pill-group filter-bar">
+    <button
+      type="button"
+      class="pill"
+      [class.active]="selectedSpecialization() === 'ALL'"
+      (click)="selectSpecialization('ALL')"
+    >
+      All Specialties
+    </button>
+    @for (spec of specializations(); track spec) {
+      <button
+        type="button"
+        class="pill"
+        [class.active]="selectedSpecialization() === spec"
+        (click)="selectSpecialization(spec)"
+      >
+        {{ formatLabel(spec) }}
+      </button>
+    }
+  </div>
+
+  @if (errorMessage(); as err) {
+    <div class="alert alert-error">{{ err }}</div>
+  }
+
+  @if (loading()) {
+    <div class="loading-state">
+      <div class="spinner"></div>
+      <span>Loading specialists...</span>
+    </div>
+  } @else if (filteredDoctors().length === 0) {
+    <div class="empty-state">
+      <h3>No doctors found</h3>
+      <p>Try choosing a different specialization or clearing your search filter.</p>
+      <button type="button" class="btn btn-secondary" (click)="searchQuery.set(''); selectSpecialization('ALL')">
+        Reset Filters
+      </button>
+    </div>
+  } @else {
+    <div class="grid-3">
+      @for (doc of filteredDoctors(); track doc.id) {
+        <article class="card card-hover doctor-card">
+          <div class="doctor-top">
+            <div class="avatar">
+              @if (resolveMediaUrl(doc.user?.profilePictureUrl); as imgUrl) {
+                <img [src]="imgUrl" [alt]="doctorDisplayName(doc)" />
+              } @else {
+                {{ getInitials(doctorDisplayName(doc)) }}
+              }
+            </div>
+            <div>
+              <h3>Dr. {{ doctorDisplayName(doc) }}</h3>
+              <span class="badge badge-primary">{{ formatLabel(doc.specialization) }}</span>
+            </div>
+          </div>
+
+          <div class="doctor-meta">
+            @if (doc.licenseNumber) {
+              <div><span>License</span><strong>{{ doc.licenseNumber }}</strong></div>
+            }
+            @if (doc.user?.email) {
+              <div><span>Email</span><strong>{{ doc.user?.email }}</strong></div>
+            }
+          </div>
+
+          <a [routerLink]="['/doctors', doc.id]" class="btn btn-primary btn-block">
+            View Profile & Book
+          </a>
+        </article>
+      }
+    </div>
+  }
+</div>
